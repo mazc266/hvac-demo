@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>建筑热负荷与多工况管理</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:3vw;background:#edf3f5;color:#183849;font:15px/1.6 system-ui}
+a,summary{color:#176b87;cursor:pointer}h1{font-size:26px}h2{font-size:18px;margin:0 0 12px}
+section,details{background:white;padding:20px;border-radius:12px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+input,select,button{font:inherit;color:inherit;padding:8px;border:1px solid #b8cdd4;border-radius:6px}
+input:not([type=checkbox]),select{display:block;width:100%;background:white}
+input:disabled{background:#edf3f5}button{background:#176b87;color:white;cursor:pointer;margin:10px 8px 0 0}
+label{display:block;margin:6px 0}fieldset{border:1px solid #cddde3;margin:14px 0;min-width:0;border-radius:8px}
+legend{color:#176b87;font-weight:bold}output{display:block;color:#08695b;font-weight:bold;margin:10px 0}
+footer{position:sticky;bottom:0;background:#183849;color:white;padding:10px 16px;border-radius:10px}
+footer button{margin:0 12px 0 0;background:#087767}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<a href="index.html">← 初步选型 Demo</a>
+<h1>建筑热负荷与多工况管理</h1>
+优先采用经核实的建筑设计热负荷。缺少资料时，可按适用地区、建筑类型及节能条件估算民用建筑供暖负荷。依据见 PRD-003 V1.2 §5。
+<section><h2>01　项目与建筑</h2><div id="building" class="grid"></div></section>
+<details id="library"><summary>城市热指标库 · 按上方地区及建筑条件新增来源</summary>
+<p>仅保存在本浏览器。来源状态由录入者提供，新增记录保留历史版本。</p>
+<div class="grid" id="entry"></div>
+<button id="insert">新增来源记录</button><span id="feedback"></span>
+<pre id="records"></pre></details>
+<section><h2>02　热指标与管网损失</h2>
+<label>匹配来源<select id="record"></select></label>
+<output id="description"></output>
+<label><input type="checkbox" id="confirmed"> 已核对来源状态、范围及适用条件，确认采用此来源</label>
+<div class="grid" id="adoption"></div>
+<label><input type="checkbox" id="add"> 项目要求另计管网输送损失</label>
+<div class="grid" id="extra"></div>
+<label><input type="checkbox" id="approved"> 已确认项目要求及 β 的计算依据</label>
+<output id="preview"></output></section>
+<section><h2>03　机组工况</h2>关联负荷引用建筑 Qb。独立负荷不回写建筑。温度单位 ℃，允许压降单位 kPa。
+<div id="cases"></div><button id="more">＋ 自定义工况</button></section>
+<details><summary>本机计算历史 · 查看输入快照及修改记录</summary><div id="history"></div></details>
+<footer><button id="save">校核并保存版本</button><span role="status" id="message"></span></footer>
+<script src="load003.js"></script><script src="dev003.js"></script></html>
