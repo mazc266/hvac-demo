@@ -12,34 +12,28 @@ const pumpFields=[
  ['npsh','必需汽蚀余量','m'],['port','进出口口径'],['pressure','承压等级'],['material','材质'],
  ['control','控制方式'],['source','厂家资料来源'],['other','其他参数']
 ]
+let selectedPump=null
 function setupProposal(){
-  const container=field('pumpData')
-  for(const [key,label,unit] of pumpFields){
-    const div=document.createElement('div')
-    div.className='field'
-    const input=document.createElement('input')
-    input.id='pump_'+key
-    if(unit){input.type='number';input.step='any';input.min='0'}
-    const title=document.createElement('label')
-    title.htmlFor=input.id
-    title.textContent=label+(unit?'（'+unit+'）':'')
-    div.append(title,input)
-    container.append(div)
-  }
-  field('selection').addEventListener('input',calc)
+  field('operationNotes').addEventListener('input',calc)
   field('actualArea').addEventListener('input',calc)
 }
 function proposal(c){
   const get=id=>field(id).value.trim()
-  const pump=Object.fromEntries(pumpFields.map(([k])=>[k,get('pump_'+k)]))
-  const missing=[]
-  const params=pumpFields.flatMap(([key,title,unit])=>{
+  const pump=Object.fromEntries(pumpFields.map(([key],i)=>[key,selectedPump?.[i<2?i+1:i+4]||'']))
+  const params=pumpFields.slice(2).flatMap(([key,title,unit])=>{
     const value=pump[key]
-    if(key==='other'&&!value) return []
-    const invalid=unit && (!(+value>0)||!Number.isFinite(+value)||(key==='eff'&&+value>100))
-    if(!value||invalid) missing.push(title)
-    return [title+' '+(!value||invalid?'待补':value+(unit?' '+unit:''))]
+    return value?[title+' '+value+(unit?' '+unit:'')]:[]
   })
+  const stock=selectedPump&&pumpStock.get(productKey(selectedPump))
+  let pointText='',pumpStatus='待复核'
+  if(stock){
+    const q=c.f2/c.n,required=val('dp')/9.80665
+    const point=headAt(stock.curve,q)
+    if(!point||point.h<required)pumpStatus='需重选'
+    pointText='单台流量 '+q.toFixed(3)+' m³/h，需求扬程 '+required.toFixed(2)+' m。'+
+      (point?'对应扬程 '+point.h.toFixed(2)+' m，余量 '+(point.h-required).toFixed(2)+' m（'+point.method+'）。':'超出样册流量范围。')+
+      (pumpStatus==='需重选'?'请重新选型。':'')
+  }
   const selected=field('actualArea').valueAsNumber
   const reserve=areaReserve(selected,c.area)
   const status=reserve===null?'实际选用面积待补，实际富余量待核算':
@@ -53,5 +47,5 @@ function proposal(c){
   const operation='一次侧热水经板式换热器向二次侧供热，循环泵将热水送往用户。系统配置循环泵 '+c.n+' 台、补水泵 '+c.nm+' 台。'
   const sections=[['项目概况',project],['建筑负荷',load],['工艺描述',operation]]
   if(get('processNote')) sections.push(['工艺补充',get('processNote')])
-  return {sections,plate,pump,params,missing,duty}
+  return {sections,plate,pump,params,pointText,pumpStatus,duty}
 }

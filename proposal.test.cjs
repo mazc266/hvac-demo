@@ -26,8 +26,8 @@ test('精简工艺、导入参数、选型和序号',async()=>{
  await p.fill('#actualArea','72')
  await p.click('[data-tab=equipmentTab]')
  await p.fill('#processNote','工艺补充测试')
- for(const [key,value] of Object.entries({brand:'测试品牌',model:'TEST-01',flow:38,head:30,eff:81,power:15,supply:'测试电源',speed:1450,npsh:3,port:'测试口径',pressure:'测试等级',material:'测试材质',control:'测试控制',source:'验收模拟数据'}))
-   await p.fill('#pump_'+key,String(value))
+ await p.locator('#pumpResults button').first().click()
+ assert.equal(await p.locator('#pumpData').count(),0)
  await p.click('#catalog summary')
  const header='序号,设备名称,品牌,型号,参数,单价（元）'
  const data='1,板式换热器,样例厂家,TEST-HX,测试规格,12345.67'
@@ -46,7 +46,7 @@ test('精简工艺、导入参数、选型和序号',async()=>{
  assert.match(await p.textContent('#importStatus'),/已更新 30 项/)
  await p.click('[data-tab=configTab]')
  const text=await table()
- for(const x of ['测试规格','TEST-HX','工艺补充测试','23.429%','TEST-01','测试品牌','1450 r/min','15 kW','测试电源']) assert.ok(text.includes(x),x)
+ for(const x of ['测试规格','TEST-HX','工艺补充测试','23.429%','TD65-12/2','南方泵业','2900 r/min','1.5 kW','对应扬程 10.32 m','TD.pdf 第13页']) assert.ok(text.includes(x),x)
  assert.doesNotMatch(text,/12345.67|设计工况|最不利工况|板换核算|计算依据|选型状态|单价|总价|NaN|undefined/)
  const numbers=await p.locator('#configTable tr:not([class]),#configTable tr[class=""]').evaluateAll(rows=>rows.map(r=>Number(r.cells[0].textContent)))
  assert.ok(numbers.length>25)

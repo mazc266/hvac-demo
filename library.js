@@ -42,13 +42,18 @@ function viewCell(row,text){
   cell.textContent=text
   return cell
 }
+let productPage=0
 function renderLibrary(){
   const target=field('productRows')
   target.replaceChildren()
   const query=field('productFilter').value.trim().toLowerCase()
-  const matches=products.filter(r=>r.slice(0,4).join(' ').toLowerCase().includes(query))
-  field('matchCount').textContent='匹配 '+matches.length+' 项，最多显示前 100 项'
-  for(const item of matches.slice(0,100)){
+  const matches=catalogRows().filter(r=>(query||r[0]===field("category").value)&&r.slice(0,4).join(' ').toLowerCase().includes(query))
+  const pages=Math.max(1,Math.ceil(matches.length/30))
+  productPage=Math.min(productPage,pages-1)
+  field('matchCount').textContent='匹配 '+matches.length+' 项，第 '+(productPage+1)+' / '+pages+' 页'
+  field('prevProducts').disabled=productPage===0
+  field('nextProducts').disabled=productPage===pages-1
+  for(const item of matches.slice(productPage*30,productPage*30+30)){
     const row=target.insertRow()
     for(const v of item.slice(0,3)) viewCell(row,v)
     viewCell(row,[item[3],...item.slice(5).map((v,i)=>v?libraryHeaders[i+5]+' '+v:'')].filter(Boolean).join(' · ')||'—')
@@ -89,8 +94,7 @@ function selectBox(title,items,chosen,empty){
 function fillSelection(id,name,brand,record){
   const previous=importedEquipment.get(id)
   if(name==='循环泵'){
-    for(const [i,[key]] of pumpFields.entries())
-      field('pump_'+key).value=record?.[i<2?i+1:i+4]||''
+    selectedPump=record?.slice()||null
   }
   if(name==='板式换热器'&&(record?.[5]||previous?.area)){
     field('actualArea').value=record?.[5]||''
@@ -108,6 +112,7 @@ function fillSelection(id,name,brand,record){
   calc()
 }
 function renderChoices(){
+  renderPumps()
   const preview=field('equipmentPreview')
   preview.replaceChildren()
   const labels=preview.insertRow()
@@ -116,7 +121,7 @@ function renderChoices(){
     const [id,name,brand,model,params,price]=values
     const row=preview.insertRow()
     viewCell(row,id);viewCell(row,name)
-    const options=products.filter(p=>p[0]===name)
+    const options=catalogRows().filter(p=>p[0]===name)
     const chosen=brand||selectedBrands.get(id)||''
     const brands=selectBox('品牌 '+id,options.map(p=>p[1]),chosen,options.length?'选择品牌':'暂无数据')
     const byBrand=options.filter(p=>p[1]===chosen)
@@ -184,6 +189,8 @@ async function readBook(file){
     indexes.set(index,col)
   })
   if(![0,1,2,4].every(i=>indexes.has(i))) throw Error('首行需要设备名称、品牌、型号和单价（元）。请使用模板。')
+  const category=equipmentTypes.includes(sheet.name)?sheet.name:null
+  const previous=new Map(catalogRows().map(r=>[productKey(r),r]))
   const staged=new Map()
   sheet.eachRow((row,n)=>{
     if(n===1)return
@@ -205,12 +212,16 @@ async function readBook(file){
     if(!data.slice(0,3).every(Boolean))throw Error('第 '+n+' 行缺设备名称、品牌或型号')
     const key=productKey(data)
     if(staged.has(key))throw Error('第 '+n+' 行重复：'+data.slice(0,3).join(' / '))
-    staged.set(key,data)
+    if(category&&data[0]!==category)throw Error('第 '+n+' 行设备类别与工作表不符')
+    const old=previous.get(key)
+    staged.set(key,category&&old?data.map((v,i)=>v||old[i]):data)
   })
   if(!staged.size)throw Error('没有数据行')
   return [...staged.values()]
 }
 function setupLibrary(){
+  setupCategories()
+  renderLibrary()
   const file=field('bookFile'),confirm=field('saveBook')
   const cancel=field('cancelBook')
   cancel.onclick=()=>{
@@ -218,7 +229,9 @@ function setupLibrary(){
     cancel.hidden=confirm.hidden=true
     dbMessage('已取消，设备库未更改。')
   }
-  field('productFilter').oninput=renderLibrary
+  field('productFilter').oninput=()=>{productPage=0;renderLibrary()}
+  field('prevProducts').onclick=()=>{productPage--;renderLibrary()}
+  field('nextProducts').onclick=()=>{productPage++;renderLibrary()}
   field('blankBook').onclick=()=>downloadBook(false).catch(e=>dbMessage(e.message))
   field('backupBook').onclick=()=>downloadBook(true).catch(e=>dbMessage(e.message))
   file.onchange=async()=>{
@@ -231,7 +244,7 @@ function setupLibrary(){
       pendingProducts=await readBook(file.files[0])
       const existing=new Set(products.map(productKey))
       const updates=pendingProducts.filter(r=>existing.has(productKey(r))).length
-      dbMessage('新增 '+(pendingProducts.length-updates)+' 项，更新 '+updates+' 项。相同名称、品牌、型号将整行替换，空白字段将清空。')
+      dbMessage('新增 '+(pendingProducts.length-updates)+' 项，更新 '+updates+' 项。按设备名称、品牌、型号匹配。分类模板留空保留原值，通用模板整行替换。')
       cancel.hidden=confirm.hidden=false
     }catch(e){dbMessage('未导入：'+e.message)}
     finally{file.value='';file.disabled=false}

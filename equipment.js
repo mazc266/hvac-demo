@@ -26,7 +26,7 @@ function parseEquipment(text,items){
     if(values.length!==6||!item||item[1]!==name) throw Error('请核对序号、名称及列数：'+id+' '+name)
     if(changes.has(id)) throw Error('重复序号 '+id)
     if(price&&(!/^\d+(\.\d+)?$/.test(price)||!Number.isFinite(+price))) throw Error('序号 '+id+' 的单价须为非负数字')
-    if(name==='循环泵'&&(brand!==item[2]||model!==item[3])) throw Error('请在上方填写循环泵品牌、型号，再更新模板。')
+    if(name==='循环泵'&&(brand!==item[2]||model!==item[3])) throw Error('请先选用循环泵，再更新模板。')
     if([brand,model,params].some(s=>/^[=+@-]/.test(s)||s.length>120)) throw Error('序号 '+id+' 的文本须为普通文字且每项不超过 120 字')
     changes.set(id,values)
   }
@@ -44,10 +44,6 @@ function applyEquipment(table){
     if(name==='管路、管件'&&pipeLinked()){
       values.splice(2,4,'','','一次侧 '+activePipes[0].dn+' / 二次侧 '+activePipes[1].dn,pipeAmount??'')
     }
-    if(name==='循环泵'){
-      values[2]=field('pump_brand').value.trim()
-      values[3]=field('pump_model').value.trim()
-    }
     if(values[2]) cells[0].textContent=values[2]
     if(values[3]) cells[1].textContent=values[3]
     if(values[4]) cells[3].textContent=[cells[3].textContent,values[4]].filter(Boolean).join(' · ')
@@ -57,13 +53,6 @@ function applyEquipment(table){
   renderChoices()
 }
 function setupEquipment(){
-  for(const key of ['brand','model']) field('pump_'+key).addEventListener('input',()=>{
-    const pump=currentEquipment.find(v=>v[1]==='循环泵')
-    if(pump){
-      importedEquipment.delete(pump[0])
-      selectedBrands.delete(pump[0])
-    }
-  })
   const status=field('importStatus'),paste=field('pasteData')
   field('csv').onchange=async e=>{
     const file=e.target.files[0]
